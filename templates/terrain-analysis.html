@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Terrain & Soil Analysis</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .chart-container { position: relative; height: 420px; margin-bottom: 24px; }
+    .gauge-card { background: #0d6efd; color: #fff; border-radius: 10px; padding: 24px; text-align: center; }
+    .gauge-value { font-size: 2.2rem; font-weight: 700; }
+    .matrix-table thead th { position: sticky; top: 0; background-color: #343a40; color: #fff; }
+    .matrix-wrap { max-height: 520px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-dark px-4">
+    <a href="/" class="navbar-brand">← Home</a>
+    <span class="navbar-text text-white">Terrain & Soil Analysis</span>
+    <a href="/dashboard" class="btn btn-sm btn-outline-light ms-auto">📊 Dashboard</a>
+  </nav>
+
+  <div class="container-fluid mt-4">
+    <h2 class="mb-4">⛰️ Terrain & Soil Analysis</h2>
+
+    <!-- Row: Bar + Gauge -->
+    <div class="row mb-4">
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-header">
+            <h5 class="mb-0">🏷️ Soil Suitability by Location</h5>
+            <small class="text-muted">Top 50 locations by soil suitability score (High=100, Medium=50, Low=0)</small>
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="soilBar"></canvas>
+              <script id="soilData" type="application/json">{{ {'labels': col_labels, 'values': col_values, 'cats': col_categories} | tojson }}</script>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="gauge-card h-100 d-flex flex-column justify-content-center">
+          <div>Average Soil Bulk Density</div>
+          <div class="gauge-value">{{ avg_soil_bulk_density if avg_soil_bulk_density is not none else 'N/A' }}<span style="font-size:1rem;"> g/cm³</span></div>
+          <div class="mt-3">
+            <canvas id="bulkGauge" height="180" data-avg="{{ avg_soil_bulk_density if avg_soil_bulk_density is not none else 0 }}"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scatter: Elevation vs Simulated Slope -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="mb-0">📉 Elevation vs Simulated Slope</h5>
+        <small class="text-muted">Color by slope type</small>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="terrainScatter"></canvas>
+          <script id="terrainData" type="application/json">{{ scatter_terrain | tojson }}</script>
+        </div>
+      </div>
+    </div>
+
+    <!-- Matrix: slope_index bucket vs soil_suitability -->
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">🧮 Construction Readiness Matrix</h5>
+        <small class="text-muted">Counts by slope index bucket vs soil suitability</small>
+      </div>
+      <div class="card-body p-0">
+        <div class="matrix-wrap">
+          <table class="table table-hover table-striped mb-0 matrix-table">
+            <thead>
+              <tr>
+                <th>Slope Index Bucket</th>
+                {% for col in matrix_cols %}
+                  <th>{{ col }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for rowName in matrix_rows %}
+              {% set i = loop.index0 %}
+              <tr>
+                <td>{{ rowName }}</td>
+                {% for colName in matrix_cols %}
+                  {% set j = loop.index0 %}
+                  <td>{{ matrix_values[i][j] }}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Bar chart: Soil suitability by location
+    const soilJson = document.getElementById('soilData').textContent;
+    const soilParsed = JSON.parse(soilJson);
+    const soilLabels = soilParsed.labels;
+    const soilValues = soilParsed.values;
+    const soilCats = soilParsed.cats;
+    const soilCtx = document.getElementById('soilBar').getContext('2d');
+    new Chart(soilCtx, {
+      type: 'bar',
+      data: {
+        labels: soilLabels,
+        datasets: [{
+          label: 'Soil Suitability Score',
+          data: soilValues,
+          backgroundColor: soilCats.map(c => c === 'High' ? 'rgba(46, 204, 113, 0.7)' : (c === 'Medium' ? 'rgba(241, 196, 15, 0.7)' : 'rgba(231, 76, 60, 0.7)')),
+          borderColor: '#333',
+          borderWidth: 1
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, max: 100, title: { display: true, text: 'Score' } },
+          x: { ticks: { maxRotation: 45, minRotation: 45 } }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+
+    // Gauge: Average soil bulk density (doughnut approximation)
+    const avgBulk = parseFloat(document.getElementById('bulkGauge').getAttribute('data-avg')) || 0;
+    // Assume practical range 0.8 - 2.0 g/cm3
+    const minBulk = 0.8, maxBulk = 2.0;
+    const clamped = Math.min(Math.max(avgBulk, minBulk), maxBulk);
+    const pct = (clamped - minBulk) / (maxBulk - minBulk);
+    const gaugeCtx = document.getElementById('bulkGauge').getContext('2d');
+    new Chart(gaugeCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Stability', 'Remaining'],
+        datasets: [{
+          data: [pct, 1 - pct],
+          backgroundColor: ['#2ecc71', '#ecf0f1'],
+          borderWidth: 0,
+          circumference: 180,
+          rotation: 270,
+          cutout: '70%'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { display: false } }
+      }
+    });
+
+    // Scatter: Elevation vs Simulated Slope
+    const terrainPoints = JSON.parse(document.getElementById('terrainData').textContent);
+    const grouped = {};
+    terrainPoints.forEach(p => {
+      if (!grouped[p.type]) grouped[p.type] = [];
+      grouped[p.type].push({x: p.x, y: p.y});
+    });
+    const slopePalette = {
+      'Flat': 'rgba(46, 204, 113, 0.7)',
+      'Moderate': 'rgba(241, 196, 15, 0.7)',
+      'Steep': 'rgba(231, 76, 60, 0.7)'
+    };
+    const scatterDatasets = Object.keys(grouped).map(k => ({
+      label: k,
+      data: grouped[k],
+      backgroundColor: slopePalette[k] || 'rgba(127,127,127,0.6)'
+    }));
+    const terrainCtx = document.getElementById('terrainScatter').getContext('2d');
+    new Chart(terrainCtx, {
+      type: 'scatter',
+      data: { datasets: scatterDatasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { title: { display: true, text: 'Elevation (m)' } },
+          y: { title: { display: true, text: 'Simulated Slope' } }
+        },
+        plugins: { legend: { position: 'right' } }
+      }
+    });
+  </script>
+</body>
+</html>
+
+

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI For Optimal Wind Turbine Siting</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- Background Video -->
+  <video autoplay muted loop id="bgVideo">
+    <source src="{{ url_for('static', filename='videos/wind.mp4') }}" type="video/mp4">
+    Your browser does not support HTML5 video.
+  </video>
+
+  <!-- Dark overlay above video -->
+  <div class="video-darken"></div>
+
+  <!-- Main overlay content (Navbar + Centered Buttons) -->
+  <div class="video-overlay">
+    <nav class="navbar navbar-dark px-4">
+      <span class="navbar-brand mb-0 h1">AI For Optimal Wind Turbine Siting</span>
+    </nav>
+    <div class="home-container text-center">
+      <h1>Peak Performance Through Smart Siting</h1>
+      <a href="/predict" class="btn btn-light btn-lg">📍 Predict for Location</a><br>
+      <a href="/dashboard" class="btn btn-outline-light btn-lg">📊 Site Overview Dashboard</a><br>
+      <a href="/terrain-analysis" class="btn btn-outline-light btn-lg">⛰️ Terrain & Soil Analysis</a><br>
+      <a href="/wind-analysis" class="btn btn-outline-light btn-lg">🌬️ Wind & Weather Analysis</a><br>
+      <a href="/suitability-insights" class="btn btn-outline-light btn-lg">🤖 Suitability & AI Insights</a><br>
+      <a href="/details" class="btn btn-outline-light btn-lg">Parameter Guide</a>
+    </div>
+  </div>
+
+</body>
+
+</html>

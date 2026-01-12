@@ -1,0 +1,163 @@
+/* Reset Defaults */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Segoe UI', 'Roboto', sans-serif;
+  scroll-behavior: smooth;
+  background: none;
+}
+
+/* ===================
+   General Styling
+=================== */
+body {
+  background-color: #f4f6f9;
+  color: #333;
+}
+
+h1, h2, h3, h4, h5 {
+  font-weight: 600;
+}
+
+.container {
+  max-width: 900px;
+  padding: 20px;
+}
+
+/* ===================
+   Navbar Styling
+=================== */
+.navbar {
+  background-color: rgba(0, 0, 0, 0.7) !important;
+  margin: 0 !important;
+  padding: 0.5rem 1rem !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  height: 60px;
+  z-index: 2;
+  position: relative;
+}
+
+.navbar .navbar-brand {
+  margin: 0 !important;
+  font-size: 1.4rem;
+  padding: 0 10px;
+  line-height: normal;
+}
+
+/* ===================
+   Buttons
+=================== */
+.btn {
+  font-size: 1.1rem;
+  transition: all 0.3s ease;
+}
+
+.btn:hover {
+  transform: scale(1.02);
+}
+
+/* ===================
+   Cards
+=================== */
+.card {
+  border-radius: 14px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+  border: none;
+  margin-bottom: 20px;
+}
+
+/* ===================
+   Badges
+=================== */
+.badge {
+  font-size: 0.9rem;
+  margin: 4px;
+}
+
+/* ===================
+   Map
+=================== */
+#map {
+  height: 300px;
+  width: 100%;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+
+/* ===================
+   Video Background
+=================== */
+#bgVideo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  z-index: -2;
+}
+
+.video-darken {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: -1;
+}
+
+.video-overlay {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===================
+   Homepage Content
+=================== */
+.home-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: white;
+  padding: 20px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.home-container h1 {
+  font-size: 3rem;
+  margin-bottom: 40px;
+}
+
+.home-container .btn {
+  width: 260px;
+  margin: 12px;
+  font-size: 1.1rem;
+}
+.btn-success {
+  padding: 10px 20px;
+  font-size: 1rem;
+  font-weight: 500;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+.category h4 {
+  color: white !important;
+}
+.env-param-box {
+  background: rgba(255,255,255,0.95);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}

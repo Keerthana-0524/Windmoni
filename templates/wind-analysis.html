@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Wind & Weather Analysis</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-bottom: 30px;
+    }
+    
+    .wind-rose-container {
+      position: relative;
+      height: 500px;
+      margin-bottom: 30px;
+    }
+    
+    .gust-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 10px;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .gust-card h6 {
+      opacity: 0.9;
+      font-size: 1rem;
+      margin-bottom: 15px;
+    }
+    
+    .gust-card h2 {
+      font-size: 3rem;
+      font-weight: bold;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-dark px-4">
+    <a href="/" class="navbar-brand">← Home</a>
+    <span class="navbar-text text-white">Wind & Weather Analysis</span>
+    <a href="/dashboard" class="btn btn-sm btn-outline-light ms-auto">📊 Dashboard</a>
+  </nav>
+
+  <div class="container-fluid mt-4">
+    <h2 class="mb-4">🌬️ Wind & Weather Analysis</h2>
+    
+    <!-- Max Gust Speed Card -->
+    <div class="row mb-4">
+      <div class="col-md-3">
+        <div class="gust-card">
+          <h6>Max Gust Speed</h6>
+          <h2>{{ max_gust_speed }} <small style="font-size: 1.5rem;">kph</small></h2>
+        </div>
+      </div>
+    </div>
+
+    <!-- Line Chart: Location vs Wind Speed -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="mb-0">📈 Location vs Wind Speed Comparison</h5>
+        <small class="text-muted">Average wind speed (kph) by location (Top 50 locations)</small>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="lineChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scatter Chart: Temperature vs Wind Speed -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="mb-0">🌡️ Temperature vs Wind Speed</h5>
+        <small class="text-muted">X = Temperature (°C), Y = Wind Speed (kph), Size = Humidity (%), Color = Region</small>
+      </div>
+      <div class="card-body">
+        <div class="chart-container">
+          <canvas id="scatterChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wind Rose -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="mb-0">🧭 Wind Rose</h5>
+        <small class="text-muted">Wind direction and magnitude visualization</small>
+      </div>
+      <div class="card-body">
+        <div class="wind-rose-container">
+          <canvas id="windRose"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Line Chart: Location vs Wind Speed
+    const lineCtx = document.getElementById('lineChart').getContext('2d');
+    new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels: {{ line_chart_labels | tojson }},
+        datasets: [{
+          label: 'Average Wind Speed (kph)',
+          data: {{ line_chart_values | tojson }},
+          borderColor: 'rgb(75, 192, 192)',
+          backgroundColor: 'rgba(75, 192, 192, 0.2)',
+          tension: 0.1,
+          fill: true
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: 'Wind Speed (kph)'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Location'
+            },
+            ticks: {
+              maxRotation: 45,
+              minRotation: 45
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            display: true
+          }
+        }
+      }
+    });
+
+    // Scatter Chart: Temperature vs Wind Speed
+    const scatterData = {{ scatter_data | tojson }};
+    const scatterCtx = document.getElementById('scatterChart').getContext('2d');
+    
+    // Group scatter data by region
+    const regionGroups = {};
+    scatterData.forEach(point => {
+      if (!regionGroups[point.region]) {
+        regionGroups[point.region] = [];
+      }
+      regionGroups[point.region].push({
+        x: point.x,
+        y: point.y,
+        r: point.size / 2 // Scale bubble size
+      });
+    });
+
+    const scatterDatasets = Object.keys(regionGroups).map(region => ({
+      label: region,
+      data: regionGroups[region],
+      backgroundColor: scatterData.find(p => p.region === region).color.replace('rgb', 'rgba').replace(')', ', 0.6)'),
+      borderColor: scatterData.find(p => p.region === region).color,
+      borderWidth: 1
+    }));
+
+    new Chart(scatterCtx, {
+      type: 'bubble',
+      data: {
+        datasets: scatterDatasets
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: 'Temperature (°C)'
+            }
+          },
+          y: {
+            title: {
+              display: true,
+              text: 'Wind Speed (kph)'
+            },
+            beginAtZero: true
+          }
+        },
+        plugins: {
+          legend: {
+            display: true,
+            position: 'right'
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                const point = scatterData.find(p => 
+                  Math.abs(p.x - context.raw.x) < 0.1 && 
+                  Math.abs(p.y - context.raw.y) < 0.1
+                );
+                if (point) {
+                  return `${point.location}: Temp=${point.x}°C, Wind=${point.y}kph, Humidity=${point.size}%`;
+                }
+                return `${context.dataset.label}: (${context.raw.x}, ${context.raw.y})`;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // Wind Rose Visualization (Chart.js Polar Area)
+    const windRoseData = {{ wind_rose_data | tojson }};
+    const roseCtx = document.getElementById('windRose').getContext('2d');
+    
+    // Sort by angle to ensure correct compass order
+    const sortedRose = (windRoseData || []).slice().sort((a,b) => a.angle - b.angle);
+    const roseLabels = sortedRose.map(d => d.direction);
+    const roseValues = sortedRose.map(d => d.magnitude);
+    const maxMag = roseValues.length ? Math.max(...roseValues) : 0;
+    const roseColors = roseValues.map(v => {
+      const alpha = maxMag ? (0.3 + 0.7 * (v / maxMag)) : 0.3;
+      return `rgba(75, 192, 192, ${alpha})`;
+    });
+    
+    if (sortedRose.length > 0) {
+      new Chart(roseCtx, {
+        type: 'polarArea',
+        data: {
+          labels: roseLabels,
+          datasets: [{
+            label: 'Avg Wind Speed (kph) by Direction',
+            data: roseValues,
+            backgroundColor: roseColors,
+            borderColor: 'rgba(75, 192, 192, 0.9)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              beginAtZero: true,
+              ticks: {
+                backdropColor: 'transparent'
+              }
+            }
+          },
+          plugins: {
+            legend: { position: 'right' },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${ctx.formattedValue} kph`
+              }
+            }
+          }
+        }
+      });
+    } else {
+      roseCtx.font = '16px Arial';
+      roseCtx.fillStyle = '#666';
+      roseCtx.fillText('No wind direction data available', 20, 40);
+    }
+  </script>
+</body>
+</html>
+

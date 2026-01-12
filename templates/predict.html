@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prediction Result</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<!-- Background Video -->
+<video autoplay muted loop id="bgVideo">
+  <source src="{{ url_for('static', filename='videos/wind.mp4') }}" type="video/mp4">
+</video>
+
+<!-- Dark Overlay -->
+<div class="video-darken"></div>
+
+  <nav class="navbar navbar-dark bg-dark px-4">
+    <a href="/" class="navbar-brand">← Home</a>
+    <span class="navbar-text text-white">Prediction</span>
+  </nav>
+
+  <div class="container mt-5">
+    <div class="card p-4">
+      <h4 class="mb-4 text-center">🔍 Enter Coordinates to Predict Suitability</h4>
+
+      <form method="post" class="mb-4">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-5">
+            <label for="latitude" class="form-label">Latitude</label>
+            <input type="number" step="any" name="latitude" id="latitude" class="form-control" placeholder="e.g., 12.2958" required>
+          </div>
+          <div class="col-md-5">
+            <label for="longitude" class="form-label">Longitude</label>
+            <input type="number" step="any" name="longitude" id="longitude" class="form-control" placeholder="e.g., 76.6394" required>
+          </div>
+          <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary">Predict</button>
+          </div>
+        </div>
+      </form>
+
+      {% if error %}
+        <div class="alert alert-danger text-center">{{ error }}</div>
+      {% endif %}
+
+      {% if result %}
+        <hr>
+        <div class="text-center mb-3">
+          <h5>📍 <strong>{{ result.location }}</strong> <small>({{ result.region }})</small></h5>
+          {% set suit = result.suitability %}
+          <h5 class="mt-2 {% if suit == 'Not Suitable' %}text-danger{% elif suit == 'Moderately Suitable' %}text-warning{% else %}text-success{% endif %}">✅ Suitability: <strong>{{ suit }}</strong></h5>
+          <div class="mt-1 text-muted" style="font-size: 0.95rem;">
+            Nearest dataset point: {{ result.match_distance_km }} km away
+            {% if result.reverse_name %}<br><span title="Reverse geocode">{{ result.reverse_name }}</span>{% endif %}
+          </div>
+          <div class="mt-1" style="font-size: 0.95rem;">
+            <span class="badge bg-secondary">Buildings within 100m: {{ result.buildings_within_100m }}</span>
+            {% if result.residential_nearby %}
+              <span class="badge bg-warning text-dark">Residential nearby</span>
+            {% endif %}
+          </div>
+          {% if result.note %}
+            <div class="alert alert-warning mt-3" role="alert">{{ result.note }}</div>
+          {% endif %}
+        </div>
+
+        <div id="map" class="mb-4"></div>
+        <div id="mapDataEl" data-lat="{{ result.latitude }}" data-lon="{{ result.longitude }}" data-name="{{ result.location }}" hidden></div>
+
+        <h6 class="mb-3">📊 Environmental Parameters:</h6>
+		<div class="row g-2">
+			{% for key, value in result.parameters.items() %}
+			<div class="col-md-6">
+  <div class="env-param-box">
+    <strong>{{ key }}</strong><br>
+    <span class="text-muted">{{ value }}</span>
+  </div>
+</div>
+
+  {% endfor %}
+</div>
+
+
+        <div class="text-center mt-4">
+          <form method="POST" action="/download" class="d-inline-block">
+            <input type="hidden" name="location" value="{{ result.location }}">
+            <input type="hidden" name="region" value="{{ result.region }}">
+            <input type="hidden" name="suitability" value="{{ result.suitability }}">
+            <input type="hidden" name="latitude" value="{{ result.latitude }}">
+            <input type="hidden" name="longitude" value="{{ result.longitude }}">
+            {% for key, value in result.parameters.items() %}
+              <input type="hidden" name="param_{{ key }}" value="{{ value }}">
+            {% endfor %}
+            <button type="submit" class="btn btn-success">⬇️ Download Report</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  {% if result %}
+  <script>
+    var el = document.getElementById('mapDataEl');
+    var lat = parseFloat(el.getAttribute('data-lat'));
+    var lon = parseFloat(el.getAttribute('data-lon'));
+    var name = el.getAttribute('data-name');
+    var map = L.map('map').setView([lat, lon], 8);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    L.marker([lat, lon]).addTo(map)
+      .bindPopup("📍 " + name)
+      .openPopup();
+  </script>
+  {% endif %}
+</body>
+</html>

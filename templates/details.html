@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Parameter Details</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- Background Video -->
+  <video autoplay muted loop id="bgVideo">
+    <source src="{{ url_for('static', filename='videos/wind.mp4') }}" type="video/mp4">
+  </video>
+  <div class="video-darken"></div>
+
+  <!-- Main Content -->
+  <div class="video-overlay">
+    <nav class="navbar navbar-dark bg-dark px-4">
+      <a href="/" class="navbar-brand">← Home</a>
+      <span class="navbar-text text-white">Parameter Guide</span>
+    </nav>
+
+    <div class="container mt-5 text-white">
+      <h3 class="mb-4">📘 Environmental Parameters — What They Mean</h3>
+      <div class="list-group">
+
+        <div class="list-group-item">
+          <strong>temperature_celsius</strong><br>
+          Measures air temperature in °C. Extreme heat or cold can affect turbine efficiency and material performance.
+        </div>
+
+        <div class="list-group-item">
+          <strong>wind_kph</strong><br>
+          Average wind speed in kilometers per hour. A primary factor for power generation; higher speeds yield more energy.
+        </div>
+
+        <div class="list-group-item">
+          <strong>wind_degree</strong><br>
+          Wind direction in degrees. Helps in positioning turbine blades optimally to capture wind flow.
+        </div>
+
+        <div class="list-group-item">
+          <strong>pressure_mb</strong><br>
+          Atmospheric pressure in millibars. Can correlate with wind activity and predict wind behavior trends.
+        </div>
+
+        <div class="list-group-item">
+          <strong>precip_mm</strong><br>
+          Daily precipitation in millimeters. Excess rain may hinder site accessibility and affect turbine maintenance.
+        </div>
+
+        <div class="list-group-item">
+          <strong>humidity</strong><br>
+          Relative humidity percentage. High moisture can lead to corrosion and electrical inefficiency in turbines.
+        </div>
+
+        <div class="list-group-item">
+          <strong>cloud</strong><br>
+          Cloud cover percentage. Although less critical, it can affect maintenance conditions and local climate dynamics.
+        </div>
+
+        <div class="list-group-item">
+          <strong>gust_kph</strong><br>
+          Wind gust speed in km/h. Sudden gusts can stress turbine components — important for structural safety assessment.
+        </div>
+
+        <div class="list-group-item">
+          <strong>elevation</strong><br>
+          Height above sea level in meters. Higher elevation often means stronger winds but also logistic and access challenges.
+        </div>
+
+        <div class="list-group-item">
+          <strong>soil_bulk_density_gcm3</strong><br>
+          Density of soil in g/cm³. Influences how well foundations hold; crucial for turbine tower stability.
+        </div>
+
+        <div class="list-group-item">
+          <strong>simulated_slope</strong><br>
+          Modeled slope gradient. Flatter terrain is generally easier for construction and turbine installation.
+        </div>
+
+        <div class="list-group-item">
+          <strong>slope_index</strong><br>
+          A derived index representing terrain steepness. Impacts accessibility and foundation design.
+        </div>
+
+        <div class="list-group-item">
+          <strong>slope_type</strong><br>
+          Categorical classification (e.g., flat, gentle, steep). Steep or hilly regions are harder to build and maintain.
+        </div>
+
+        <div class="list-group-item">
+          <strong>soil_suitability</strong><br>
+          Categorical value indicating if soil type supports infrastructure. Determines construction ease and long-term durability.
+        </div>
+
+      </div>
+    </div>
+  </div>
+</body>
+</html>

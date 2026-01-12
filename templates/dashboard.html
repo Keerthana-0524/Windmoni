@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Site Overview Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .kpi-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .kpi-card h6 {
+      opacity: 0.9;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+    .kpi-card h3 {
+      font-size: 2rem;
+      font-weight: bold;
+      margin: 0;
+    }
+    .kpi-card.blue { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .kpi-card.green { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+    .kpi-card.orange { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+    .kpi-card.purple { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+    
+    #map {
+      height: 600px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+    }
+    
+    .table-container {
+      max-height: 600px;
+      overflow-y: auto;
+      border-radius: 10px;
+    }
+    
+    .table thead th {
+      position: sticky;
+      top: 0;
+      background-color: #343a40;
+      color: white;
+      z-index: 10;
+    }
+    
+    .suitability-suitable {
+      background-color: #d4edda !important;
+      color: #155724;
+    }
+    
+    .suitability-moderate {
+      background-color: #fff3cd !important;
+      color: #856404;
+    }
+    
+    .suitability-not-suitable {
+      background-color: #f8d7da !important;
+      color: #721c24;
+    }
+    
+    .soil-high {
+      background-color: #d1ecf1 !important;
+      color: #0c5460;
+    }
+    
+    .soil-medium {
+      background-color: #fff3cd !important;
+      color: #856404;
+    }
+    
+    .soil-low {
+      background-color: #f8d7da !important;
+      color: #721c24;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-dark px-4">
+    <a href="/" class="navbar-brand">← Home</a>
+    <span class="navbar-text text-white">Site Overview Dashboard</span>
+    <a href="/wind-analysis" class="btn btn-sm btn-outline-light ms-auto">🌬️ Wind Analysis</a>
+  </nav>
+
+  <div class="container-fluid mt-4">
+    <h2 class="mb-4">📍 Site Overview Dashboard</h2>
+    
+    <!-- KPI Cards -->
+    <div class="row mb-4">
+      <div class="col-md-3">
+        <div class="kpi-card blue">
+          <h6>Average Wind Speed</h6>
+          <h3>{{ kpis.avg_wind_speed }} <small style="font-size: 1rem;">kph</small></h3>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="kpi-card green">
+          <h6>Average Elevation</h6>
+          <h3>{{ kpis.avg_elevation }} <small style="font-size: 1rem;">m</small></h3>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="kpi-card orange">
+          <h6>Average Soil Suitability</h6>
+          <h3>{{ kpis.avg_soil_suitability }}%</h3>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="kpi-card purple">
+          <h6>Average Region Suitability</h6>
+          <h3>{{ kpis.avg_region_suitability }}%</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map Visualization -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <h5 class="mb-0">🗺️ Site Map Visualization</h5>
+        <small class="text-muted">Bubble size = Wind Speed (kph), Color = Suitability (Green=Suitable, Orange=Moderate, Red=Not Suitable)</small>
+      </div>
+      <div class="card-body p-0">
+        <div id="map"></div>
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">📊 All Sites Data</h5>
+        <small class="text-muted">Showing {{ table_data|length }} records ({{ total_sites }} unique sites)</small>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-container">
+          <table class="table table-hover table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Location</th>
+                <th>Region</th>
+                <th>Latitude</th>
+                <th>Longitude</th>
+                <th>Wind Speed (kph)</th>
+                <th>Elevation (m)</th>
+                <th>Soil Suitability</th>
+                <th>Predicted Suitability</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for site in table_data %}
+              <tr>
+                <td>{{ site.location_name }}</td>
+                <td>{{ site.region }}</td>
+                <td>{{ site.latitude }}</td>
+                <td>{{ site.longitude }}</td>
+                <td>{{ site.wind_kph }}</td>
+                <td>{{ site.elevation }}</td>
+                <td class="soil-{{ site.soil_suitability.lower() }}">{{ site.soil_suitability }}</td>
+                <td class="suitability-{{ site.predicted_suitability.lower().replace(' ', '-') }}">{{ site.predicted_suitability }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // Initialize map centered on India
+    var map = L.map('map').setView([20.5937, 78.9629], 5);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Site data from backend
+    var sitesData = {{ sites_data | tojson }};
+    
+    // Calculate min/max wind speed for bubble sizing
+    var windSpeeds = sitesData.map(s => s.wind_kph);
+    var minWind = Math.min(...windSpeeds);
+    var maxWind = Math.max(...windSpeeds);
+    var windRange = maxWind - minWind || 1;
+
+    // Add markers with bubbles
+    sitesData.forEach(function(site) {
+      // Calculate bubble size based on wind speed (min 5px, max 30px radius)
+      var normalizedWind = (site.wind_kph - minWind) / windRange;
+      var radius = 5 + (normalizedWind * 25);
+      
+      // Create circle marker
+      var circle = L.circleMarker([site.latitude, site.longitude], {
+        radius: radius,
+        fillColor: site.color,
+        color: '#333',
+        weight: 1,
+        opacity: 0.8,
+        fillOpacity: 0.6
+      }).addTo(map);
+
+      // Tooltip with location details
+      var tooltipContent = `
+        <strong>${site.location_name}</strong><br>
+        Region: ${site.region}<br>
+        Wind Speed: ${site.wind_kph} kph<br>
+        Elevation: ${site.elevation} m<br>
+        Soil: ${site.soil_suitability}<br>
+        Suitability: <strong>${site.predicted_suitability}</strong><br>
+        Temperature: ${site.temperature_celsius}°C<br>
+        Humidity: ${site.humidity}%<br>
+        Pressure: ${site.pressure_mb} mb
+      `;
+      
+      circle.bindPopup(tooltipContent);
+    });
+
+    // Add legend
+    var legend = L.control({position: 'bottomright'});
+    legend.onAdd = function(map) {
+      var div = L.DomUtil.create('div', 'info legend');
+      div.style.backgroundColor = 'white';
+      div.style.padding = '10px';
+      div.style.borderRadius = '5px';
+      div.innerHTML = `
+        <strong>Legend</strong><br>
+        <span style="color: green;">●</span> Suitable<br>
+        <span style="color: orange;">●</span> Moderately Suitable<br>
+        <span style="color: red;">●</span> Not Suitable<br>
+        <small>Bubble size = Wind Speed</small>
+      `;
+      return div;
+    };
+    legend.addTo(map);
+  </script>
+</body>
+</html>
+
